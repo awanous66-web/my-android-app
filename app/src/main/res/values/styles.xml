@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.YooseeLocal" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#1E88E5</item>
+        <item name="colorSecondary">#00ACC1</item>
+        <item name="android:windowBackground">#0F172A</item>
+    </style>
+</resources>

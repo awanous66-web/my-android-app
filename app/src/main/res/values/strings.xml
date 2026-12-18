@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Yoosee Local</string>
+    <string name="scan_network">بحث شبكة</string>
+    <string name="add_camera">إضافة</string>
+    <string name="open_stream">فتح</string>
+    <string name="edit_camera">تعديل</string>
+    <string name="delete_camera">حذف</string>
+    <string name="camera_name">اسم الكاميرا</string>
+    <string name="camera_ip">عنوان IP (مثال 192.168.1.45)</string>
+    <string name="rtsp_path">مسار RTSP (مثال onvif1 أو stream1)</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="password">كلمة السر</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="status_ready">جاهز</string>
+</resources>
