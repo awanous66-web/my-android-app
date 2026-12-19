@@ -11,10 +11,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.videolan.libvlc.IVLCVout;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
-import org.videolan.libvlc.interfaces.IVLCVout;
 import org.videolan.libvlc.util.VLCVideoLayout;
 
 import java.util.ArrayList;
@@ -92,6 +92,9 @@ public class PlayerActivity extends AppCompatActivity implements IVLCVout.Callba
 
             libVLC = new LibVLC(this, args);
             mediaPlayer = new MediaPlayer(libVLC);
+
+            // ربط الـ Callback قبل attachViews
+            mediaPlayer.getVLCVout().addCallback(this);
             mediaPlayer.attachViews(videoLayout, null, false, false);
 
             Media media = new Media(libVLC, Uri.parse(rtspUrl));
@@ -130,6 +133,7 @@ public class PlayerActivity extends AppCompatActivity implements IVLCVout.Callba
     protected void onStop() {
         super.onStop();
         if (mediaPlayer != null) {
+            mediaPlayer.getVLCVout().removeCallback(this);
             mediaPlayer.stop();
             mediaPlayer.detachViews();
             mediaPlayer.release();
@@ -140,6 +144,10 @@ public class PlayerActivity extends AppCompatActivity implements IVLCVout.Callba
             libVLC = null;
         }
     }
+
+    // دوال واجهة IVLCVout.Callback (يجب تنفيذها جميعاً)
+    @Override
+    public void onNewLayout(IVLCVout vlcVout, int width, int height, int visibleWidth, int visibleHeight, int sarNum, int sarDen) {}
 
     @Override
     public void onSurfacesCreated(IVLCVout vlcVout) {}
