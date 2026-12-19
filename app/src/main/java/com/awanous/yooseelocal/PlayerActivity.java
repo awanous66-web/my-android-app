@@ -15,11 +15,11 @@ import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
 import org.videolan.libvlc.interfaces.IVLCVout;
-import org.videolan.libvlc.ui.VLCVideoLayout;
+import org.videolan.libvlc.util.VLCVideoLayout;
 
 import java.util.ArrayList;
 
-public class PlayerActivity extends AppCompatActivity implements IVLCVout.OnVoutDisplayedListener {
+public class PlayerActivity extends AppCompatActivity implements IVLCVout.Callback {
 
     private LibVLC libVLC;
     private MediaPlayer mediaPlayer;
