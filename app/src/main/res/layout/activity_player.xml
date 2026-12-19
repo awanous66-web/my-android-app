@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000"
     android:keepScreenOn="true">
 
-    <androidx.media3.ui.PlayerView
-        android:id="@+id/playerView"
+    <org.videolan.libvlc.ui.VLCVideoLayout
+        android:id="@+id/videoLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:use_controller="true" />
+        android:layout_height="match_parent" />
 
     <TextView
         android:id="@+id/tvCamTitle"
@@ -24,14 +22,70 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
-    <Button
-        android:id="@+id/btnExternal"
+    <LinearLayout
+        android:id="@+id/ptzPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|start"
+        android:layout_margin="16dp"
+        android:background="#88000000"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <Button
+            android:id="@+id/btnPtzUp"
+            android:layout_width="64dp"
+            android:layout_height="48dp"
+            android:text="▲" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPtzLeft"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:text="◀" />
+
+            <Button
+                android:id="@+id/btnPtzRight"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:text="▶" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnPtzDown"
+            android:layout_width="64dp"
+            android:layout_height="48dp"
+            android:text="▼" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:backgroundTint="#1565C0"
-        android:focusable="true"
-        android:text="فتح بتطبيق خارجي"
-        android:textColor="#FFFFFF" />
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/btnZoomIn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Zoom +" />
+
+        <Button
+            android:id="@+id/btnZoomOut"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Zoom -" />
+
+        <Button
+            android:id="@+id/btnExternal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="فتح بتطبيق خارجي" />
+    </LinearLayout>
 </FrameLayout>
