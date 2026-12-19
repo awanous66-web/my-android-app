@@ -16,7 +16,7 @@ public class CameraItem {
         this.name = name;
         this.ip = ip;
         this.port = port;
-        this.rtspPath =rtspPath;
+        this.rtspPath = rtspPath;
         this.username = username;
         this.password = password;
         this.online = online;
@@ -30,8 +30,7 @@ public class CameraItem {
         if (username != null && !username.trim().isEmpty()) {
             auth = username.trim();
             if (password != null && !password.isEmpty()) {
-                auth += "
-+" + password;
+                auth += ":" + password;
             }
             auth += "@";
         }
