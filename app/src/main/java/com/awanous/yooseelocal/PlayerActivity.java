@@ -1,15 +1,23 @@
 package com.awanous.yooseelocal;
 
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.rtsp.RtspMediaSource;
 import androidx.media3.ui.PlayerView;
@@ -17,19 +25,28 @@ import androidx.media3.ui.PlayerView;
 public class PlayerActivity extends AppCompatActivity {
 
     private ExoPlayer player;
+    private String rtspUrl;
+    private String cameraName;
+    private String cameraId;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int retryCount = 0;
+    private static final int MAX_RETRIES = 3;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_player);
-
         hideSystemBars();
 
-        String name = getIntent().getStringExtra("camera_name");
-        String rtspUrl = getIntent().getStringExtra("rtsp_url");
+        cameraName = getIntent().getStringExtra("camera_name");
+        rtspUrl = getIntent().getStringExtra("rtsp_url");
+        cameraId = getIntent().getStringExtra("camera_id");
 
         TextView tvTitle = findViewById(R.id.tvCamTitle);
-        tvTitle.setText(name != null ? name : "بث مباشر");
+        tvTitle.setText(cameraName != null ? cameraName : "بث مباشر");
+
+        Button btnExternal = findViewById(R.id.btnExternal);
+        btnExternal.setOnClickListener(v -> openInExternalPlayer());
 
         if (rtspUrl == null || rtspUrl.trim().isEmpty()) {
             Toast.makeText(this, "رابط RTSP غير صالح", Toast.LENGTH_SHORT).show();
@@ -37,26 +54,62 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
 
+        saveLastCamera();
+
         PlayerView playerView = findViewById(R.id.playerView);
         player = new ExoPlayer.Builder(this).build();
         playerView.setPlayer(player);
 
-        RtspMediaSource source = new RtspMediaSource.Factory()
-                .setForceUseRtpTcp(true)
-                .createMediaSource(MediaItem.fromUri(Uri.parse(rtspUrl)));
-
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(PlaybackException error) {
-                Toast.makeText(PlayerActivity.this,
-                        "تعذر تشغيل البث: تأكد من المسار أو كلمة السر",
-                        Toast.LENGTH_LONG).show();
+                if (retryCount < MAX_RETRIES) {
+                    retryCount++;
+                    Toast.makeText(PlayerActivity.this,
+                            "إعادة المحاولة " + retryCount + "/" + MAX_RETRIES,
+                            Toast.LENGTH_SHORT).show();
+                    handler.postDelayed(() -> startPlayback(), 2000);
+                } else {
+                    Toast.makeText(PlayerActivity.this,
+                            "تعذر تشغيل البث: تأكد من المسار أو كلمة السر",
+                            Toast.LENGTH_LONG).show();
+                }
             }
         });
 
+        startPlayback();
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private void startPlayback() {
+        if (player == null || rtspUrl == null) return;
+        RtspMediaSource source = new RtspMediaSource.Factory()
+                .setForceUseRtpTcp(true)
+                .setTimeoutMs(15000)
+                .createMediaSource(MediaItem.fromUri(Uri.parse(rtspUrl)));
         player.setMediaSource(source);
         player.prepare();
         player.setPlayWhenReady(true);
+    }
+
+    private void saveLastCamera() {
+        SharedPreferences prefs = getSharedPreferences("yoosee_last", Context.MODE_PRIVATE);
+        prefs.edit()
+                .putString("last_rtsp_url", rtspUrl)
+                .putString("last_camera_name", cameraName != null ? cameraName : "")
+                .putString("last_camera_id", cameraId != null ? cameraId : "")
+                .apply();
+    }
+
+    private void openInExternalPlayer() {
+        if (rtspUrl == null) return;
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(Uri.parse(rtspUrl), "video/*");
+        try {
+            startActivity(Intent.createChooser(intent, "فتح البث بتطبيق خارجي"));
+        } catch (Exception e) {
+            Toast.makeText(this, "لا يوجد تطبيق يدعم RTSP", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void hideSystemBars() {
@@ -81,5 +134,6 @@ public class PlayerActivity extends AppCompatActivity {
             player.release();
             player = null;
         }
+        handler.removeCallbacksAndMessages(null);
     }
 }

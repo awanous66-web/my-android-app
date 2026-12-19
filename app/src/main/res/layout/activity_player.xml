@@ -23,4 +23,15 @@
         android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnExternal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:backgroundTint="#1565C0"
+        android:focusable="true"
+        android:text="فتح بتطبيق خارجي"
+        android:textColor="#FFFFFF" />
 </FrameLayout>

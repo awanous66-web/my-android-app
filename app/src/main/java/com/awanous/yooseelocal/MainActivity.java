@@ -195,6 +195,7 @@ public class MainActivity extends AppCompatActivity {
                 Intent i = new Intent(MainActivity.this, PlayerActivity.class);
                 i.putExtra("camera_name", c.name);
                 i.putExtra("rtsp_url", c.buildRtspUrl());
+                i.putExtra("camera_id", c.id);
                 startActivity(i);
             });
 
