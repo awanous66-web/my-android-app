@@ -82,14 +82,19 @@ public class PlayerActivity extends AppCompatActivity {
 
     @OptIn(markerClass = UnstableApi.class)
     private void startPlayback() {
-        if (player == null || rtspUrl == null) return;
-        RtspMediaSource source = new RtspMediaSource.Factory()
-                .setForceUseRtpTcp(true)
-                .setTimeoutMs(15000)
-                .createMediaSource(MediaItem.fromUri(Uri.parse(rtspUrl)));
-        player.setMediaSource(source);
-        player.prepare();
-        player.setPlayWhenReady(true);
+        try {
+            if (player == null || rtspUrl == null) return;
+            RtspMediaSource source = new RtspMediaSource.Factory()
+                    .setForceUseRtpTcp(true)
+                    .setTimeoutMs(20000)
+                    .setUserAgent("ExoPlayer/1.4.1")
+                    .createMediaSource(MediaItem.fromUri(Uri.parse(rtspUrl)));
+            player.setMediaSource(source);
+            player.prepare();
+            player.setPlayWhenReady(true);
+        } catch (Exception e) {
+            Toast.makeText(this, "خطأ في تشغيل البث: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void saveLastCamera() {
