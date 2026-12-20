@@ -3,34 +3,30 @@ package com.awanous.yooseelocal;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.PlaybackException;
-import androidx.media3.common.Player;
-import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.rtsp.RtspMediaSource;
-import androidx.media3.ui.PlayerView;
+
+import org.videolan.libvlc.LibVLC;
+import org.videolan.libvlc.Media;
+import org.videolan.libvlc.MediaPlayer;
+import org.videolan.libvlc.util.VLCVideoLayout;
+
+import java.util.ArrayList;
 
 public class PlayerActivity extends AppCompatActivity {
 
-    private ExoPlayer player;
+    private LibVLC libVLC;
+    private MediaPlayer mediaPlayer;
+    private VLCVideoLayout videoLayout;
+    private PtzController ptz;
+
     private String rtspUrl;
     private String cameraName;
-    private String cameraId;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private int retryCount = 0;
-    private static final int MAX_RETRIES = 3;
-    private PtzController ptz;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,15 +36,20 @@ public class PlayerActivity extends AppCompatActivity {
 
         cameraName = getIntent().getStringExtra("camera_name");
         rtspUrl = getIntent().getStringExtra("rtsp_url");
-        cameraId = getIntent().getStringExtra("camera_id");
 
         TextView tvTitle = findViewById(R.id.tvCamTitle);
         tvTitle.setText(cameraName != null ? cameraName : "بث مباشر");
 
+        videoLayout = findViewById(R.id.videoLayout);
+
+        String cameraIp = extractIpFromRtsp(rtspUrl);
+        if (cameraIp != null) {
+            ptz = new PtzController(cameraIp);
+        }
+
         Button btnExternal = findViewById(R.id.btnExternal);
         btnExternal.setOnClickListener(v -> openInExternalPlayer());
 
-        ptz = new PtzController();
         setupPtzButtons();
 
         if (rtspUrl == null || rtspUrl.trim().isEmpty()) {
@@ -57,31 +58,22 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
 
-        PlayerView playerView = findViewById(R.id.playerView);
-        player = new ExoPlayer.Builder(this).build();
-        playerView.setPlayer(player);
+        startVlcPlayback();
+    }
 
-        player.addListener(new Player.Listener() {
-            @Override
-            public void onPlayerError(PlaybackException error) {
-                if (retryCount < MAX_RETRIES) {
-                    retryCount++;
-                    Toast.makeText(PlayerActivity.this,
-                            "إعادة المحاولة " + retryCount + "/" + MAX_RETRIES,
-                            Toast.LENGTH_SHORT).show();
-                    handler.postDelayed(() -> startPlayback(), 2000);
-                } else {
-                    Toast.makeText(PlayerActivity.this,
-                            "تعذر تشغيل البث: تأكد من المسار أو كلمة السر",
-                            Toast.LENGTH_LONG).show();
-                }
-            }
-        });
-
-        startPlayback();
+    private String extractIpFromRtsp(String url) {
+        if (url == null) return null;
+        try {
+            Uri uri = Uri.parse(url);
+            return uri.getHost();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void setupPtzButtons() {
+        if (ptz == null) return;
+
         Button up = findViewById(R.id.btnPtzUp);
         Button down = findViewById(R.id.btnPtzDown);
         Button left = findViewById(R.id.btnPtzLeft);
@@ -101,23 +93,27 @@ public class PlayerActivity extends AppCompatActivity {
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
             onStart.run();
         } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
-            ptz.stop();
+            if (ptz != null) ptz.stop();
         }
         return true;
     }
 
-    @OptIn(markerClass = UnstableApi.class)
-    private void startPlayback() {
+    private void startVlcPlayback() {
         try {
-            if (player == null || rtspUrl == null) return;
-            RtspMediaSource source = new RtspMediaSource.Factory()
-                    .setForceUseRtpTcp(true)
-                    .setTimeoutMs(20000)
-                    .setUserAgent("ExoPlayer/1.9.0")
-                    .createMediaSource(MediaItem.fromUri(Uri.parse(rtspUrl)));
-            player.setMediaSource(source);
-            player.prepare();
-            player.setPlayWhenReady(true);
+            ArrayList<String> args = new ArrayList<>();
+            args.add("--rtsp-tcp");
+            args.add("--network-caching=1000");
+            args.add("--live-caching=500");
+
+            libVLC = new LibVLC(this, args);
+            mediaPlayer = new MediaPlayer(libVLC);
+            mediaPlayer.attachViews(videoLayout, null, false, false);
+
+            Media media = new Media(libVLC, Uri.parse(rtspUrl));
+            media.setHWDecoderEnabled(true, false);
+            media.addOption(":rtsp-tcp");
+            mediaPlayer.setMedia(media);
+            mediaPlayer.play();
         } catch (Exception e) {
             Toast.makeText(this, "خطأ في تشغيل البث: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -148,10 +144,17 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        if (player != null) {
-            player.release();
-            player = null;
+        if (mediaPlayer != null) {
+            try {
+                mediaPlayer.stop();
+                mediaPlayer.detachViews();
+            } catch (Exception ignored) {}
+            mediaPlayer.release();
+            mediaPlayer = null;
         }
-        handler.removeCallbacksAndMessages(null);
+        if (libVLC != null) {
+            libVLC.release();
+            libVLC = null;
+        }
     }
 }

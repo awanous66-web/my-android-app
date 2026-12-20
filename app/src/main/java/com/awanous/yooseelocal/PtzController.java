@@ -7,8 +7,12 @@ import java.nio.charset.StandardCharsets;
 
 public class PtzController {
 
-    private static final String PTZ_URL = "http://192.168.1.3/onvif/ptz_service";
+    private final String ptzUrl;
     private static final String PROFILE_TOKEN = "IPCProfilesToken1";
+
+    public PtzController(String cameraIp) {
+        this.ptzUrl = "http://" + cameraIp + "/onvif/ptz_service";
+    }
 
     public void move(float pan, float tilt) {
         sendAsync(continuousMove(pan, tilt, 0));
@@ -51,7 +55,7 @@ public class PtzController {
     private void sendAsync(String soapBody) {
         new Thread(() -> {
             try {
-                URL url = new URL(PTZ_URL);
+                URL url = new URL(ptzUrl);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
